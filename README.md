@@ -1,8 +1,17 @@
 # user-management · huzhengyao fork
 
-当前维护版本 `0.12.1-vvic.1`：新增[共享会话协作](docs/共享会话协作使用与设计.md)，包括用户消息评论、Public / Private 参与权限、公告和管理员单条消息界面删除。保留[消息发送人归属与展示](docs/消息发送人与展示.md)及 dsh 0.3 认证兼容修复。
+本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，当前版本为 `0.12.1-vvic.1`。在原有用户管理与登录网关基础上，增加以下能力：
 
-本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，新增 dsh 0.3 认证适配和消息发送人记录与展示。为覆盖升级现有安装，npm 包标识保留 `@weibaohui/user-management`；本仓库版本通过源码打包安装，尚未发布到原作者的 npm 包。
+| 新增功能 | 说明 |
+| --- | --- |
+| dsh 0.3 认证适配 | 通过宿主公开入口完成网关认证，适配新版工作台登录流程。 |
+| 消息发送人 | 记录并展示每条用户消息的真实发送人，刷新和重启后仍可还原；旧消息不推测归属。 |
+| 用户消息评论 | 团队成员可针对消息提出建议，由原发送人采纳到草稿，明确发送后才进入 Agent 对话。 |
+| Public / Private 参与权限 | 默认所有人可参与；Private 由会话所有者指定参与成员，所有登录用户仍可阅读。 |
+| 会话公告 | 设置和查看公告并保留修改历史；Public 所有人可编辑，Private 仅所有者可编辑。 |
+| 管理员单条消息删除 | 管理员可隐藏单条用户消息或已完成的 Agent 回复，仅影响对话界面，保留模型上下文。 |
+
+详见[共享会话协作使用与设计](docs/共享会话协作使用与设计.md)和[消息发送人与展示](docs/消息发送人与展示.md)。为覆盖升级现有安装，npm 包标识保留 `@weibaohui/user-management`；本 fork 通过源码打包安装，尚未发布到原作者的 npm 包。
 
 [![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
 [上游 npm 包](https://www.npmjs.com/package/@weibaohui/user-management) · [本仓库 Issues](https://github.com/huzhengyao/user-management/issues)
