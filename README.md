@@ -1,6 +1,6 @@
 # user-management · huzhengyao fork
 
-当前维护版本 `0.11.0-vvic.1`：支持[每条用户消息的发送人归属与展示](docs/消息发送人与展示.md)，保留 dsh 0.3 认证兼容修复。
+当前维护版本 `0.11.1-vvic.1`：支持[每条用户消息的发送人归属与展示](docs/消息发送人与展示.md)，保留 dsh 0.3 认证兼容修复。
 
 本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，新增 dsh 0.3 认证适配和消息发送人记录与展示。为覆盖升级现有安装，npm 包标识保留 `@weibaohui/user-management`；本仓库版本通过源码打包安装，尚未发布到原作者的 npm 包。
 
@@ -51,7 +51,7 @@ npm test
 # 生成插件安装包；安装流程不需要触发 npm 发布。
 npm pack --ignore-scripts
 # 将当前版本安装到 Web profile，覆盖相同标识的旧插件。
-dsh plugin --profile web add "$PWD/weibaohui-user-management-0.11.0-vvic.1.tgz" -w
+dsh plugin --profile web add "$PWD/weibaohui-user-management-0.11.1-vvic.1.tgz" -w
 # 等待当前任务结束后重启已有 systemd 服务。
 sudo systemctl restart dsh
 ```

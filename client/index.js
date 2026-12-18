@@ -37,7 +37,7 @@ const NS = 'user-management'
 
 const ZH = {
   messageAuthor: '发送人：{name}',
-  messageAuthorUnknown: '发送人：未记录',
+  messageAuthorUnknown: '未记录',
   title: '用户管理',
   loading: '加载中…',
   notLoggedIn: '当前浏览器未登录（会话可能已过期），刷新页面重新登录。',
@@ -223,7 +223,7 @@ const ZH = {
 
 const EN = {
   messageAuthor: 'Sent by {name}',
-  messageAuthorUnknown: 'Sender not recorded',
+  messageAuthorUnknown: 'Not recorded',
   title: 'User Management',
   loading: 'Loading…',
   notLoggedIn: 'Not signed in (session may have expired) — refresh the page to sign in again.',
@@ -514,6 +514,50 @@ function BanIpButton({ ip, selfIp, __t: t, flash }) {
 // ── styles ────────────────────────────────────────────────────────────────
 
 const STYLE = `
+/* Slot wrappers use display:contents. Their rendered children become grid
+   items, while the Host bubble and action controls retain React ownership. */
+div:has(> [data-slot='conversation.chat.user.before'] > .um-message-author):has(> [data-clock='start']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: center;
+}
+div:has(> [data-slot='conversation.chat.user.before'] > .um-message-author) > [data-slot-factory='conversation.chat.user.content'] > * {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  justify-self: end;
+}
+div:has(> [data-slot='conversation.chat.user.before'] > .um-message-author) > [data-clock='start'] {
+  grid-column: 2;
+  grid-row: 2;
+  /* Keep the clock beside the visible author on older rows too. */
+  opacity: 1 !important;
+}
+.um-message-author {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+}
+div:has(> .um-message-author):has(> [data-clock='start']) > [data-clock='start'] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.um-message-author {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: end;
+  display: block;
+  min-width: 0;
+  max-width: min(200px, 100%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: calc(24px + var(--dsh-content-font-delta-secondary, 0px));
+  color: var(--dsw-alias-label-tertiary);
+}
+
 .um-wrap { font-size: 13px; color: var(--dsw-alias-label-primary); display: flex; flex-direction: column; gap: 14px; }
 .um-avatar { border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: rgba(255,255,255,.95); font-weight: 600; flex: none; user-select: none; letter-spacing: 0; }
 .um-brand-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 150px; }
@@ -1694,6 +1738,7 @@ function messageAuthor(source) {
 }
 
 function MessageAuthor({ matched: author, t }) {
+  useEffect(ensureStyles, [])
   const translate = t || localeT || ((key, vars) => interpolate(ZH[key] || key, vars))
   const label = author.userId
     ? translate('messageAuthor', { name: author.username })
@@ -1701,12 +1746,8 @@ function MessageAuthor({ matched: author, t }) {
   return h('span', {
     'data-um-message-author': author.userId || 'unrecorded',
     title: author.userId ? `${label} (${author.userId})` : label,
-    style: {
-      display: 'block', textAlign: 'right', fontSize: 12, marginBottom: 6,
-      maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-      color: 'var(--dsw-alias-label-secondary)',
-    },
-  }, label)
+    className: 'um-message-author',
+  }, author.userId ? author.username : label)
 }
 
 // ── module wiring ─────────────────────────────────────────────────────────
