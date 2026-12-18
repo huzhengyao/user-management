@@ -1,6 +1,6 @@
 # user-management · huzhengyao fork
 
-当前维护版本 `0.11.1-vvic.1`：支持[每条用户消息的发送人归属与展示](docs/消息发送人与展示.md)，保留 dsh 0.3 认证兼容修复。
+当前维护版本 `0.12.1-vvic.1`：新增[共享会话协作](docs/共享会话协作使用与设计.md)，包括用户消息评论、Public / Private 参与权限、公告和管理员单条消息界面删除。保留[消息发送人归属与展示](docs/消息发送人与展示.md)及 dsh 0.3 认证兼容修复。
 
 本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，新增 dsh 0.3 认证适配和消息发送人记录与展示。为覆盖升级现有安装，npm 包标识保留 `@weibaohui/user-management`；本仓库版本通过源码打包安装，尚未发布到原作者的 npm 包。
 
@@ -51,12 +51,12 @@ npm test
 # 生成插件安装包；安装流程不需要触发 npm 发布。
 npm pack --ignore-scripts
 # 将当前版本安装到 Web profile，覆盖相同标识的旧插件。
-dsh plugin --profile web add "$PWD/weibaohui-user-management-0.11.1-vvic.1.tgz" -w
+dsh plugin --profile web add "$PWD/weibaohui-user-management-0.12.1-vvic.1.tgz" -w
 # 等待当前任务结束后重启已有 systemd 服务。
 sudo systemctl restart dsh
 ```
 
-Windows 上传部署方式见[消息归属与部署说明](docs/消息发送人与展示.md)。`origin` 指向本 fork，`upstream` 指向原作者仓库；GitHub Actions 提供检查与构建，fork 不执行原作者 npm 包的发布任务。
+Windows 上传部署方式及新功能说明见[共享会话协作使用与设计](docs/共享会话协作使用与设计.md)。`origin` 指向本 fork，`upstream` 指向原作者仓库；GitHub Actions 提供检查与构建，fork 不执行原作者 npm 包的发布任务。
 
 ## 使用
 
@@ -187,7 +187,7 @@ user-management:
 
 ## 安全边界（务必阅读）
 
-- **门禁是"进门"级别**：进门之后，所有登录用户看到的是同一个 dsh 实例的会话与数据——本插件做的是"谁能访问"，不是多用户数据隔离
+- **默认共享阅读**：所有登录用户看到的是同一个 dsh 实例的会话与数据。Private 增加指定会话入口的参与限制，仍不构成多用户数据隔离；适用范围见共享会话协作说明。
 - **拦截机制**：v0.4 起门禁是独立 HTTPS 网关监听器（`node:https`，见上文「Remote Gateway 配置」）——所有请求先过网关的会话校验（未登录 document 跳 `/login`，API/WS 返 401），通过后才反代到 loopback dsh web；不再依赖宿主 `webServer.server` 监听器重排（旧版 0.3 的 attachGate + 降级路由级网关已移除）
 - **开放注册与审批**：注册始终开放（新账号均为普通用户）。默认为**审批制**（`autoActivate: false`）：注册成功但账号处于禁用状态，无法登录，需管理员在「用户」表点「启用」放行（登录页会提示等待审核）；首个注册的管理员不受此开关影响。开关打开时注册即激活直接登录。请勿将 dsh web 暴露给不受信任的网络
 - **证书下载与信任引导**：网关免登录提供 `GET /user-management/api/cert`（PEM，`?format=der` 得 Windows 用的 .cer）与 `GET /user-management/api/cert-info`（SHA-256 指纹 / 有效期 / 覆盖名称）。设置页「HTTPS 证书」卡片一键下载 + 复制各系统导入命令。自签证书不会因 SAN 完整而不弹警告——**消除警告靠导入信任链**（导入后 IP / sslip.io / nip.io 三种访问方式全部干净）；公网 IP 可用 Let's Encrypt 给 `<ip>.sslip.io` 签真证书实现真正零警告；**Tailscale 用户优先用 `tailscale cert` + `机器名.尾网名.ts.net`**（真 CA 证书、零警告），尾网 IP 的 SAN 别名仅作兜底

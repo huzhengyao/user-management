@@ -32,6 +32,7 @@ try { RDP = require('react-dom') } catch {}
 
 const CLIENT_NAME = '@weibaohui/user-management'
 const NS = 'user-management'
+const collaborationUI = require('./collaboration/index.cjs')(__React, RDP, (...args) => api(...args))
 
 // ── locale ────────────────────────────────────────────────────────────────
 
@@ -1763,6 +1764,7 @@ module.exports = {
   __boot,
   __internals: { messageAuthor, MessageAuthor, NS, ZH, EN, TYPE_LABELS, api, formatTime, interpolate, filterActivity, filterAudit, avatarHue, UserAvatar, BrandMark, BrandName, canBanIp, BanIpButton, ChangePasswordDialog, UserMenu, CertCard, CERT_INSTALL_COMMANDS, UserManagementSection, AdminPanel, TotpCard, TotpSetupDialog, TotpDisableDialog, GatewayTab, GatewayStatusCard, GatewayCertsCard, AddCertDialog, CertRow, phaseBadgeClass, phaseLabelKey, sansFromAltName },
   apply(ctx) {
+    collaborationUI.register(ctx)
     ctx.locale.register(NS, 'zh', ZH)
     ctx.locale.register(NS, 'en', EN)
     const t = ctx.locale.bind(NS)

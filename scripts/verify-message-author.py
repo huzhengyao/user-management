@@ -109,6 +109,48 @@ try:
     assert '"username": "bob"' in serialized, "Bob principal missing from native history"
     (home / "verified-session.txt").write_text(session_id)
     print("PASS: real Gateway accepted Alice and Bob into the same session with durable principals")
+    # Collaboration must be enforced at the real HTTPS gateway, not only in UI controls.
+    collab_path = '/user-management/api/collaboration/' + session_id
+    def view(client):
+        return json.load(client.open(base + collab_path, timeout=20))
+    def denied(client, path, body, status=403):
+        try:
+            post(client, path, body)
+        except urllib.error.HTTPError as error:
+            assert error.code == status, (error.code, error.read().decode())
+            return
+        raise AssertionError('Unauthorized operation was accepted: ' + path)
+    doc = view(clients[0])
+    assert doc['owner']['username'] == 'alice', doc
+    user_ids = [row['event']['data']['id'] for row in page['records'] if row['event']['type'] == 'user/message']
+    assistant_ids = [row['event']['data']['message']['id'] for row in page['records'] if row['event']['type'] == 'assistant/message']
+    assert user_ids and assistant_ids
+    doc = post(clients[1], collab_path + '/comments/' + user_ids[0], {'content':'Check the metric definition.'})
+    comment_id = doc['comments'][0]['id']
+    denied(clients[1], collab_path + '/decisions/' + comment_id, {'status':'draft'})
+    doc = post(clients[0], collab_path + '/decisions/' + comment_id, {'status':'draft'})
+    before_send = rpc(clients[0], 'session/events', {'address':{'kind':'session','sessionId':session_id},'maxMessages':100})
+    assert before_send['records'] == page['records'], 'Comment/adoption unexpectedly submitted an Agent prompt'
+    rpc(clients[0], 'session/prompt', {'sessionId':session_id,'requestId':str(uuid.uuid4()),'mode':'queue','content':[{'type':'text','text':'> 来自 bob 的建议：\n> Check the metric definition.'}]})
+    time.sleep(2)
+    page = rpc(clients[0], 'session/events', {'address':{'kind':'session','sessionId':session_id},'maxMessages':100})
+    doc = view(clients[0])
+    assert doc['comments'][0]['status'] == 'sent'
+    doc = post(clients[0], collab_path + '/settings', {'version':doc['version'], 'mode':'private', 'members':[], 'announcement':'Read-only for non-members'})
+    assert view(clients[1])['canParticipate'] is False
+    rpc(clients[1], 'session/events', {'address':{'kind':'session','sessionId':session_id},'maxMessages':100})
+    for method in ['prompt', 'cancel', 'rename', 'selectModel', 'updateQueue', 'fork']:
+        denied(clients[1], '/api/session/' + method, {'type':'client-request','rpcId':str(uuid.uuid4()),'method':'session/' + method,'payload':{'args':{'request':{'sessionId':session_id}}}})
+    denied(clients[1], collab_path + '/hide/' + user_ids[0], {})
+    post(clients[0], collab_path + '/hide/' + user_ids[0], {})
+    doc = post(clients[0], collab_path + '/hide/' + assistant_ids[0], {})
+    assert len(doc['hidden']) == 2
+    unchanged = rpc(clients[0], 'session/events', {'address':{'kind':'session','sessionId':session_id},'maxMessages':100})
+    assert unchanged['records'] == page['records'], 'Collaboration modified runtime history'
+    print('PASS: comments, author-only adoption, private participation, admin hiding and unchanged native history')
+    # Fake test account only; facilitates an opt-in browser verification of this isolated home.
+    (home/'preview-account.json').write_text(json.dumps({'username':'alice','password':password,'sessionId':session_id}))
+    os.chmod(home/'preview-account.json', 0o600)
 finally:
     stop(process, handle)
 process, handle = start()
@@ -120,6 +162,10 @@ try:
     serialized = json.dumps(page)
     assert '"username": "alice"' in serialized and '"username": "bob"' in serialized
     print("PASS: both sender identities survive a real host restart")
+    persisted = json.load(client.open(base + collab_path, timeout=20))
+    assert persisted['mode'] == 'private' and len(persisted['hidden']) == 2
+    assert persisted['comments'][0]['status'] == 'sent'
+    print('PASS: collaboration metadata survives a real host restart')
 finally:
     stop(process, handle)
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import http from 'node:http'
-import { createMessageAuthor, authorPolicy } from '../src/message-author.js'
+import { createSessionWriteHandler, sessionWritePolicy, createSessionCreationTracker } from '../src/session-gateway.js'
 
 function envelope(id, extra = {}) {
   return {
@@ -11,10 +11,11 @@ function envelope(id, extra = {}) {
 }
 
 async function withServer(host, action) {
-  const handler = createMessageAuthor(host)
+  const handler = createSessionWriteHandler(host)
   const server = http.createServer((req, res) => {
     const name = req.url.slice(1)
     const session = name === 'anonymous' ? null : { user: { id: `u-${name}`, username: name } }
+    req.url = '/api/session/prompt'
     void handler(req, res, session)
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
@@ -89,10 +90,27 @@ test('upstream failure preserves RPC correlation, hides diagnostics and disposes
   })
 })
 
-test('temporary author policy permits only prompt actions for its selected session', () => {
-  const policy = authorPolicy()
+test('temporary write policy permits exactly the requested action for its selected session', () => {
+  const policy = sessionWritePolicy()
   assert.deepEqual(policy.bindings({ kind: 'owner' }), [])
   const bindings = policy.bindings({ kind: 'user-management', sessionId: 's1' })
   assert.deepEqual(bindings.map(row => row.role.actions), [['session/prompt'], ['session/prompt']])
   assert.deepEqual(bindings.map(row => row.resource), [{ kind: 'global' }, { kind: 'session', id: 's1' }])
+  assert.deepEqual(policy.bindings({ kind: 'user-management', sessionId: 's1', action: 'cancel' }).map(row => row.role.actions), [['session/cancel'], ['session/cancel']])
+  assert.deepEqual(policy.bindings({ kind: 'user-management', sessionId: 's1', action: 'unknown' }), [])
+})
+
+test('concurrent creation events keep their initiating user; reused sessions do not acquire a new owner', async () => {
+  let onCreated
+  const owners = new Map()
+  const runAsUser = createSessionCreationTracker({ on(_name, listener) { onCreated = listener } },
+    async (sessionId, user) => owners.set(sessionId, user.id))
+  await Promise.all(['alice', 'bob'].map(id => runAsUser({ id }, async () => {
+    await new Promise(resolve => setImmediate(resolve))
+    onCreated({ id: id + '-session' })
+  })))
+  await runAsUser({ id: 'carol' }, async () => 'reused-session')
+  assert.equal(owners.get('alice-session'), 'alice')
+  assert.equal(owners.get('bob-session'), 'bob')
+  assert.equal(owners.size, 2)
 })

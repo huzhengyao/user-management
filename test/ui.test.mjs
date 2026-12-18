@@ -64,7 +64,7 @@ test('apply registers dictionaries and the settings.section slot', () => {
   plugin.apply(ctx)
   assert.deepEqual(calls.map((c) => [c[0], c[1]]).sort(), [[NS, 'en'], [NS, 'zh']])
   const names = registered.map((r) => r.spec.name).sort()
-  assert.deepEqual(names, ['conversation.chat.user.before', 'settings.section', 'sidebar.brand.mark', 'sidebar.brand.name'])
+  assert.deepEqual(names, ['conversation.chat.assistant-actions', 'conversation.chat.user-actions', 'conversation.chat.user.before', 'conversation.session.header.actions', 'settings.section', 'sidebar.brand.mark', 'sidebar.brand.name'])
   // brand seats are single-slot; the host default sits at priority 0 — we
   // must register lower ("lowest renders") to shadow it without erroring
   for (const { spec } of registered) {

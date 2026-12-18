@@ -22,7 +22,8 @@ import { createServer as createHttpsServer } from 'node:https'
 import { createSecureContext } from 'node:tls'
 import { X509Certificate } from 'node:crypto'
 import { createProxy } from './proxy.js'
-import { PROMPT_PATH } from './message-author.js'
+import { sessionWriteAction } from './session-gateway.js'
+import { handleCollaboration } from './collaboration/http.js'
 import { loadOrCreateSiteCert } from './certs.js'
 import {
   SESSION_COOKIE,
@@ -240,6 +241,9 @@ function createGateway(options) {
       }
       wireAudit(req, res, decision.session, path)
       try {
+        if (path.startsWith('/user-management/api/collaboration/') && options.deps.collaboration) {
+          return await handleCollaboration(req, res, decision.session, options.deps.collaboration)
+        }
         await options.handleApi(req, res, options.deps)
       } catch (error) {
         if (!res.headersSent) send(res, 500, { 'content-type': 'application/json; charset=utf-8' }, JSON.stringify({ error: String((error && error.message) || error) }))
@@ -271,8 +275,8 @@ function createGateway(options) {
     // dsh webserver — but only past the auth gate.
     if (decision.action === 'allow') {
       wireAudit(req, res, decision.session, path)
-      if (path === PROMPT_PATH && typeof options.handlePrompt === 'function') {
-        return options.handlePrompt(req, res, decision.session)
+      if (sessionWriteAction(path) && typeof options.handleSessionWrite === 'function') {
+        return options.handleSessionWrite(req, res, decision.session)
       }
       return proxy.handleRequest(req, res)
     }
@@ -281,6 +285,12 @@ function createGateway(options) {
   }
 
   function handleUpgrade(req, socket, head) {
+    const upgradePath = new URL(req.url || '/', 'http://local').pathname
+    // Unary mutations must pass the authenticated HTTP handler above.
+    if (options.deps.collaboration && sessionWriteAction(upgradePath)) {
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
+      return
+    }
     const host = normalizeHost(req.headers.host)
     if (!hostAllowed(host)) {
       socket.end('HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\n\r\n')

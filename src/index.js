@@ -82,7 +82,10 @@ import {
 import { renderLoginPage } from './login-page.js'
 import { createGateway } from './gateway-core.js'
 import { createHostEntryResolver } from './host-entry.js'
-import { createMessageAuthor } from './message-author.js'
+import { createSessionWriteHandler } from './session-gateway.js'
+import { createCollaborationStore } from './collaboration/store.js'
+import { createCollaborationService } from './collaboration/service.js'
+import { createDshHistory } from './dsh-history.js'
 import { createCertStore, inspectCertPair, CertStoreError } from './cert-store.js'
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -994,7 +997,13 @@ const plugin = {
     })
     const clientIp = (req) => normalizeIp(req.socket && req.socket.remoteAddress)
     const deps = { store, clientIp, sessionTtlSeconds, maxBodyBytes, otpGuardOptions }
-    const handlePrompt = createMessageAuthor(ctx)
+    const collaboration = createCollaborationService({
+      store: createCollaborationStore(join(dshHome(), 'user-management', 'collaboration')),
+      history: createDshHistory(ctx),
+      listUsers: () => store.listUsers(),
+    })
+    deps.collaboration = collaboration
+    const handleSessionWrite = createSessionWriteHandler(ctx, collaboration)
 
     // Identity service for sibling plugins (see createIdentityService).
     ctx.provide('user-management', createIdentityService({ store, ready }))
@@ -1159,7 +1168,7 @@ const plugin = {
             title: cfg.title,
             decider,
             handleApi,
-            handlePrompt,
+            handleSessionWrite,
             renderLoginPage,
             deps,
             clearedCookie,
