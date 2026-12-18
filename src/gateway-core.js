@@ -22,6 +22,7 @@ import { createServer as createHttpsServer } from 'node:https'
 import { createSecureContext } from 'node:tls'
 import { X509Certificate } from 'node:crypto'
 import { createProxy } from './proxy.js'
+import { PROMPT_PATH } from './message-author.js'
 import { loadOrCreateSiteCert } from './certs.js'
 import {
   SESSION_COOKIE,
@@ -270,6 +271,9 @@ function createGateway(options) {
     // dsh webserver — but only past the auth gate.
     if (decision.action === 'allow') {
       wireAudit(req, res, decision.session, path)
+      if (path === PROMPT_PATH && typeof options.handlePrompt === 'function') {
+        return options.handlePrompt(req, res, decision.session)
+      }
       return proxy.handleRequest(req, res)
     }
     if (decision.action === 'redirect') return redirect(res, decision.location || LOGIN_PAGE_PATH)
@@ -338,7 +342,7 @@ function createGateway(options) {
       if (server !== null && typeof options.onError === 'function') options.onError(err)
     })
     log(
-      `user-management: https://${options.listenHost === '0.0.0.0' ? '0.0.0.0' : options.listenHost}:${boundPort} ` +
+      `user-management: https://${options.listenHost || '0.0.0.0'}:${boundPort} ` +
         `-> ${options.upstream} (hosts: ${allowAll ? '*' : [...allowList].join(',')})`,
     )
     return boundPort

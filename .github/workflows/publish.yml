@@ -26,6 +26,9 @@ concurrency:
 
 jobs:
   publish:
+    # The fork retains the package identity for in-place upgrades; npm publishing
+    # remains upstream-only until a separate npm scope and publisher are configured.
+    if: github.repository == 'weibaohui/user-management'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

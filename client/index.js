@@ -36,6 +36,8 @@ const NS = 'user-management'
 // ── locale ────────────────────────────────────────────────────────────────
 
 const ZH = {
+  messageAuthor: '发送人：{name}',
+  messageAuthorUnknown: '发送人：未记录',
   title: '用户管理',
   loading: '加载中…',
   notLoggedIn: '当前浏览器未登录（会话可能已过期），刷新页面重新登录。',
@@ -220,6 +222,8 @@ const ZH = {
 }
 
 const EN = {
+  messageAuthor: 'Sent by {name}',
+  messageAuthorUnknown: 'Sender not recorded',
   title: 'User Management',
   loading: 'Loading…',
   notLoggedIn: 'Not signed in (session may have expired) — refresh the page to sign in again.',
@@ -1678,6 +1682,33 @@ function AdminPanel({ me, __t: t, flash }) {
                 : h(ActivityTab, { kind: tab, __t: t, flash }))
 }
 
+// Read only the durable Host-stamped principal, never the currently logged-in
+// viewer or user-authored message text. Legacy history remains unassigned.
+function messageAuthor(source) {
+  if (!source || source.kind !== 'user') return null
+  const principal = source.principal
+  if (!principal || principal.kind !== 'user-management' ||
+      typeof principal.userId !== 'string' || !principal.userId ||
+      typeof principal.username !== 'string' || !principal.username) return null
+  return { userId: principal.userId, username: principal.username }
+}
+
+function MessageAuthor({ matched: author, t }) {
+  const translate = t || localeT || ((key, vars) => interpolate(ZH[key] || key, vars))
+  const label = author.userId
+    ? translate('messageAuthor', { name: author.username })
+    : translate('messageAuthorUnknown')
+  return h('span', {
+    'data-um-message-author': author.userId || 'unrecorded',
+    title: author.userId ? `${label} (${author.userId})` : label,
+    style: {
+      display: 'block', textAlign: 'right', fontSize: 12, marginBottom: 6,
+      maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+      color: 'var(--dsw-alias-label-secondary)',
+    },
+  }, label)
+}
+
 // ── module wiring ─────────────────────────────────────────────────────────
 
 function __boot(container) {
@@ -1689,12 +1720,25 @@ module.exports = {
   name: CLIENT_NAME,
   inject: ['slots', 'locale'],
   __boot,
-  __internals: { NS, ZH, EN, TYPE_LABELS, api, formatTime, interpolate, filterActivity, filterAudit, avatarHue, UserAvatar, BrandMark, BrandName, canBanIp, BanIpButton, ChangePasswordDialog, UserMenu, CertCard, CERT_INSTALL_COMMANDS, UserManagementSection, AdminPanel, TotpCard, TotpSetupDialog, TotpDisableDialog, GatewayTab, GatewayStatusCard, GatewayCertsCard, AddCertDialog, CertRow, phaseBadgeClass, phaseLabelKey, sansFromAltName },
+  __internals: { messageAuthor, MessageAuthor, NS, ZH, EN, TYPE_LABELS, api, formatTime, interpolate, filterActivity, filterAudit, avatarHue, UserAvatar, BrandMark, BrandName, canBanIp, BanIpButton, ChangePasswordDialog, UserMenu, CertCard, CERT_INSTALL_COMMANDS, UserManagementSection, AdminPanel, TotpCard, TotpSetupDialog, TotpDisableDialog, GatewayTab, GatewayStatusCard, GatewayCertsCard, AddCertDialog, CertRow, phaseBadgeClass, phaseLabelKey, sansFromAltName },
   apply(ctx) {
     ctx.locale.register(NS, 'zh', ZH)
     ctx.locale.register(NS, 'en', EN)
     const t = ctx.locale.bind(NS)
     localeT = t
+    ctx.effect(() => {
+      ctx.slots.inject('conversation.chat.user.before', () => ctx.slots.register({
+        name: 'conversation.chat.user.before',
+        locale: NS,
+        select: owner => {
+          if (!owner.source || owner.source.kind !== 'user') return null
+          const author = messageAuthor(owner.source)
+          // Preserve other plugins' own principal decorations.
+          if (owner.source.principal && !author) return null
+          return author || { userId: null }
+        },
+      }, MessageAuthor))
+    }, 'user-management: durable message authors')
     ctx.effect(() => {
       // Official-brand pattern: nested injects claim both brand seats, one
       // generator registers them. The mark shows in expanded row + collapsed

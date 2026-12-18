@@ -64,7 +64,7 @@ test('apply registers dictionaries and the settings.section slot', () => {
   plugin.apply(ctx)
   assert.deepEqual(calls.map((c) => [c[0], c[1]]).sort(), [[NS, 'en'], [NS, 'zh']])
   const names = registered.map((r) => r.spec.name).sort()
-  assert.deepEqual(names, ['settings.section', 'sidebar.brand.mark', 'sidebar.brand.name'])
+  assert.deepEqual(names, ['conversation.chat.user.before', 'settings.section', 'sidebar.brand.mark', 'sidebar.brand.name'])
   // brand seats are single-slot; the host default sits at priority 0 — we
   // must register lower ("lowest renders") to shadow it without erroring
   for (const { spec } of registered) {
@@ -303,4 +303,20 @@ test('add-certificate dialog carries name/hosts/cert/key fields and actions', ()
   assert.equal(fields.textareas, 3, 'hosts + cert PEM + key PEM')
   assert.equal(fields.inputs, 1, 'name input')
   assert.ok(fields.buttons >= 3, 'close + inspect + save')
+})
+
+
+test('message author reads the persisted sender rather than the current viewer', () => {
+  const { messageAuthor, MessageAuthor } = plugin.__internals
+  const source = { kind: 'user', principal: { kind: 'user-management', userId: 'u-alice', username: 'alice' } }
+  assert.deepEqual(messageAuthor(source), { userId: 'u-alice', username: 'alice' })
+  assert.equal(messageAuthor({ kind: 'user' }), null)
+  assert.equal(messageAuthor({ kind: 'user', principal: { kind: 'owner' } }), null)
+  assert.equal(messageAuthor({ kind: 'user', principal: { kind: 'user-management', username: 'forged' } }), null)
+  const row = MessageAuthor({ matched: messageAuthor(source), t: (key, vars) => interpolate(ZH[key], vars) })
+  assert.equal(row.props['data-um-message-author'], 'u-alice')
+  assert.deepEqual(row.kids, ['发送人：alice'])
+  const old = MessageAuthor({ matched: { userId: null }, t: key => ZH[key] })
+  assert.equal(old.props['data-um-message-author'], 'unrecorded')
+  assert.deepEqual(old.kids, ['发送人：未记录'])
 })

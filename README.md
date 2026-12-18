@@ -1,11 +1,15 @@
-# @weibaohui/user-management
+# user-management · huzhengyao fork
+
+当前维护版本 `0.11.0-vvic.1`：支持[每条用户消息的发送人归属与展示](docs/消息发送人与展示.md)，保留 dsh 0.3 认证兼容修复。
+
+本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，新增 dsh 0.3 认证适配和消息发送人记录与展示。为覆盖升级现有安装，npm 包标识保留 `@weibaohui/user-management`；本仓库版本通过源码打包安装，尚未发布到原作者的 npm 包。
 
 [![DSH plugin](https://img.shields.io/badge/dsh-plugin-green)](https://github.com/topics/dsh-plugin)
-[![npm version](https://img.shields.io/npm/v/@weibaohui/user-management)](https://www.npmjs.com/package/@weibaohui/user-management)
+[上游 npm 包](https://www.npmjs.com/package/@weibaohui/user-management) · [本仓库 Issues](https://github.com/huzhengyao/user-management/issues)
 
 **用户管理 + 登录门禁**：自带一个 HTTPS 网关（默认 `https://<本机IP>:19843`）挡在 dsh web 前面——未登录访问任何页面自动跳到登录/注册页，API 与 WebSocket 一律 401；内置管理员/普通用户两级角色，管理员管所有用户（新增、删除、禁用、重置密码、角色调整、IP 封禁、重置两步验证）并查看登录记录、访问记录、操作日志，普通用户只能查看和修改自己的信息。支持 **TOTP 两步验证**（Google Authenticator / 1Password 等验证器 App 扫码绑定，密码之后再加一道动态码）与**注册审批制**（自助注册默认待管理员启用）。
 
-![demo](https://cdn.jsdelivr.net/gh/weibaohui/user-management@main/docs/demo.gif)
+![发送人展示](docs/message-authors-preview.png)
 
 **两步验证演示**（登录动态码 + 扫码绑定，亮色 / 暗色）：
 
@@ -29,11 +33,30 @@
 
 ## 安装
 
+本 fork 使用本地打包安装；直接从 npm 安装原作者包不会取得本仓库的改动。以下在 Linux 中操作，先准备 Node.js 24 与 pnpm：
+
 ```bash
-dsh plugin --profile web add @weibaohui/user-management -w
+# 下载本仓库源码。
+git clone https://github.com/huzhengyao/user-management.git
+# 进入项目目录。
+cd user-management
+# 安装锁文件定义的依赖。
+npm ci
+# 构建浏览器插件。
+npm run build:client
+# 检查语法。
+npm run check
+# 运行自动化测试。
+npm test
+# 生成插件安装包；安装流程不需要触发 npm 发布。
+npm pack --ignore-scripts
+# 将当前版本安装到 Web profile，覆盖相同标识的旧插件。
+dsh plugin --profile web add "$PWD/weibaohui-user-management-0.11.0-vvic.1.tgz" -w
+# 等待当前任务结束后重启已有 systemd 服务。
+sudo systemctl restart dsh
 ```
 
-装完重启 `dsh web` 即生效。
+Windows 上传部署方式见[消息归属与部署说明](docs/消息发送人与展示.md)。`origin` 指向本 fork，`upstream` 指向原作者仓库；GitHub Actions 提供检查与构建，fork 不执行原作者 npm 包的发布任务。
 
 ## 使用
 
@@ -174,7 +197,7 @@ user-management:
 
 ## 常见问题
 
-忘记管理员密码/用户名、IP 封错解封、证书警告、网关没起来、审计文件清理等常见问题的处理办法见 **[docs/FAQ.md](https://github.com/weibaohui/user-management/blob/main/docs/FAQ.md)**。
+忘记管理员密码/用户名、IP 封错解封、证书警告、网关没起来、审计文件清理等常见问题的处理办法见 **[docs/FAQ.md](docs/FAQ.md)**。
 
 ## 联系我 :飞书群
 

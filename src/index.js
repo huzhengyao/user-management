@@ -81,6 +81,8 @@ import {
 } from './gate.js'
 import { renderLoginPage } from './login-page.js'
 import { createGateway } from './gateway-core.js'
+import { createHostEntryResolver } from './host-entry.js'
+import { createMessageAuthor } from './message-author.js'
 import { createCertStore, inspectCertPair, CertStoreError } from './cert-store.js'
 
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -992,6 +994,7 @@ const plugin = {
     })
     const clientIp = (req) => normalizeIp(req.socket && req.socket.remoteAddress)
     const deps = { store, clientIp, sessionTtlSeconds, maxBodyBytes, otpGuardOptions }
+    const handlePrompt = createMessageAuthor(ctx)
 
     // Identity service for sibling plugins (see createIdentityService).
     ctx.provide('user-management', createIdentityService({ store, ready }))
@@ -1022,15 +1025,9 @@ const plugin = {
       return 'http://127.0.0.1:3080'
     }
 
-    // dsh 0.1.2-rc.1+ gates `/` index.html behind a launchToken + signed
-    // browser cookie (dsh-client-connection BrowserAuth). The injected
-    // `connection` service exposes the PUBLIC authenticatedUrl(baseUrl)
-    // builder — the sanctioned way to obtain a token-carrying URL (reading
-    // BrowserAuth.launchToken directly would couple us to a TS-private
-    // field). We hand the gateway a builder that binds the token URL to the
-    // upstream origin at call time, so hot-reloaded upstreams stay in sync.
-    // On 0.1.1-rc.2 (no BrowserAuth) the builder stays null and the proxy
-    // falls through to a plain passthrough — backward compatible.
+    // Current dsh contributes authenticated URLs via webserver/entry-url.
+    // Retain the public connection builder for older hosts; never read tokens
+    // from private fields, log files, or the user's browser.
     let authenticatedUrlBuilder = null
     if (typeof ctx.inject === 'function') {
       ctx.inject(['connection'], (fiber) => {
@@ -1051,7 +1048,7 @@ const plugin = {
     // the bare builder (v0.8.0) made new URL(fn) throw inside the mint and
     // silently skip cookie minting — masked on 0.1.1-rc.2 where the builder
     // is null and the plain-proxy fallback was used regardless.
-    const getAuthenticatedUrl = (origin) => (authenticatedUrlBuilder ? authenticatedUrlBuilder(origin) : null)
+    const getAuthenticatedUrl = createHostEntryResolver(ctx, () => authenticatedUrlBuilder)
 
     // The decider runs on every gateway request: IP-ban check (403) → session
     // resolve → gate decision (allow/redirect/401). onAccess feeds the activity
@@ -1162,6 +1159,7 @@ const plugin = {
             title: cfg.title,
             decider,
             handleApi,
+            handlePrompt,
             renderLoginPage,
             deps,
             clearedCookie,

@@ -92,4 +92,4 @@ grep user-management ~/.dsh/logs/web.out.log ~/.dsh/logs/web.err.log
 
 ## 升级 dsh 后网关行为异常
 
-网关是独立监听器，不依赖宿主内部结构，升级宿主一般无感。若异常：先看 `~/.dsh/logs/web.err.log` 里 `[user-management]` 的报错，再到 [GitHub Issues](https://github.com/weibaohui/user-management/issues) 反馈（附日志）。
+网关是独立监听器，不依赖宿主内部结构，升级宿主一般无感。若异常：先看 `~/.dsh/logs/web.err.log` 里 `[user-management]` 的报错，再到 [GitHub Issues](https://github.com/huzhengyao/user-management/issues) 反馈（附日志）。

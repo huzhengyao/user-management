@@ -3,3 +3,7 @@ node_modules/
 .DS_Store
 
 dist/
+
+# Generated installation archives are built with npm pack, not committed.
+*.tgz
+__pycache__/
