@@ -145,10 +145,15 @@ window.__ModuleLoader__.load({
             : `${collaborationState.mode === 'public' ? '🌐 Public' : '🔒 Private'} · 公告/成员`
           return h('span', { className: 'um-collab-row' },
             h(Button, { onClick: () => setOpen(true) }, label),
-            collaborationState?.announcement && h('span', {
-              title: collaborationState.announcement, className: 'um-collab-muted',
-              style: { maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-            }, collaborationState.announcement),
+            collaborationState?.announcement && h('button', {
+              type: 'button', className: 'um-collab-announcement',
+              title: collaborationState.announcement,
+              'aria-label': '查看会话公告',
+              onClick: () => setOpen(true),
+            },
+            h('span', { className: 'um-collab-announcement-label' }, '会话公告'),
+            h('span', { className: 'um-collab-announcement-summary' }, collaborationState.announcement),
+            h('span', { 'aria-hidden': true, className: 'um-collab-announcement-arrow' }, '›')),
             collaborationState && !collaborationState.canParticipate
               && h('span', { className: 'um-collab-muted' }, '只读 · 请联系所有者加入'),
             open && (collaborationState
@@ -490,6 +495,42 @@ window.__ModuleLoader__.load({
         font-size: 12px;
       }
       .um-collab-button:disabled { opacity: .45; cursor: default; }
+      .um-collab-announcement {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(420px, 48vw);
+        min-width: 0;
+        padding: 7px 12px;
+        border: 1px solid color-mix(in srgb, var(--dsw-alias-state-warning-primary, #b7791f) 35%, transparent);
+        border-left: 3px solid var(--dsw-alias-state-warning-primary, #b7791f);
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #b7791f) 11%, var(--dsw-alias-bg-layer-1));
+        color: var(--dsw-alias-label-primary);
+        font: inherit;
+        cursor: pointer;
+      }
+      .um-collab-announcement:hover {
+        background: color-mix(in srgb, var(--dsw-alias-state-warning-primary, #b7791f) 18%, var(--dsw-alias-bg-layer-1));
+      }
+      .um-collab-announcement:focus-visible {
+        outline: 2px solid var(--dsw-alias-state-warning-primary, #b7791f);
+        outline-offset: 2px;
+      }
+      .um-collab-announcement-label {
+        flex: none;
+        font-size: 12px;
+        font-weight: 650;
+        color: var(--dsw-alias-state-warning-primary, #b7791f);
+      }
+      .um-collab-announcement-summary {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      .um-collab-announcement-arrow { flex: none; font-size: 20px; line-height: 1; }
       .um-collab-backdrop {
         position: fixed;
         inset: 0;

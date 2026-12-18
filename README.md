@@ -1,6 +1,6 @@
 # user-management · huzhengyao fork
 
-本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，当前版本为 `0.12.1-vvic.1`。在原有用户管理与登录网关基础上，增加以下能力：
+本仓库基于 [weibaohui/user-management](https://github.com/weibaohui/user-management) 维护，当前版本为 `0.12.2-vvic.1`。在原有用户管理与登录网关基础上，增加以下能力：
 
 | 新增功能 | 说明 |
 | --- | --- |
@@ -60,7 +60,7 @@ npm test
 # 生成插件安装包；安装流程不需要触发 npm 发布。
 npm pack --ignore-scripts
 # 将当前版本安装到 Web profile，覆盖相同标识的旧插件。
-dsh plugin --profile web add "$PWD/weibaohui-user-management-0.12.1-vvic.1.tgz" -w
+dsh plugin --profile web add "$PWD/weibaohui-user-management-0.12.2-vvic.1.tgz" -w
 # 等待当前任务结束后重启已有 systemd 服务。
 sudo systemctl restart dsh
 ```

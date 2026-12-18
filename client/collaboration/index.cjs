@@ -53,10 +53,15 @@ module.exports = function createCollaborationUI(React, portals, api) {
       : `${collaborationState.mode === 'public' ? '🌐 Public' : '🔒 Private'} · 公告/成员`
     return h('span', { className: 'um-collab-row' },
       h(Button, { onClick: () => setOpen(true) }, label),
-      collaborationState?.announcement && h('span', {
-        title: collaborationState.announcement, className: 'um-collab-muted',
-        style: { maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      }, collaborationState.announcement),
+      collaborationState?.announcement && h('button', {
+        type: 'button', className: 'um-collab-announcement',
+        title: collaborationState.announcement,
+        'aria-label': '查看会话公告',
+        onClick: () => setOpen(true),
+      },
+      h('span', { className: 'um-collab-announcement-label' }, '会话公告'),
+      h('span', { className: 'um-collab-announcement-summary' }, collaborationState.announcement),
+      h('span', { 'aria-hidden': true, className: 'um-collab-announcement-arrow' }, '›')),
       collaborationState && !collaborationState.canParticipate
         && h('span', { className: 'um-collab-muted' }, '只读 · 请联系所有者加入'),
       open && (collaborationState
